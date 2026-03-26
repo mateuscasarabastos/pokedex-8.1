@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PokéDex Interativa Pro</title>
+    <style>
+        /* CSS - Estilização */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #2c3e50; color: #333; display: flex; justify-content: center; padding: 20px; }
+        .pokedex { background: #ecf0f1; width: 100%; max-width: 650px; border-radius: 20px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 12px solid #e74c3c; position: relative; }
+        
+        .search-bar { display: flex; gap: 10px; margin-bottom: 20px; align-items: center; background: #bdc3c7; padding: 15px; border-radius: 10px; }
+        input[type="text"] { flex: 1; padding: 10px; border-radius: 5px; border: none; font-size: 16px; }
+        button { padding: 10px 20px; background: #2ecc71; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        button:hover { background: #27ae60; }
+
+        #content { background: #fff; border-radius: 10px; padding: 20px; border: 4px solid #34495e; }
+        .header { text-align: center; text-transform: capitalize; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        
+        #pokeImg { width: 180px; height: 180px; display: block; margin: 10px auto; filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.2)); }
+        
+        .type-badge { display: inline-block; padding: 6px 15px; border-radius: 20px; color: white; font-size: 13px; font-weight: bold; margin: 5px; text-transform: uppercase; text-shadow: 1px 1px 2px rgba(0,0,0,0.3); }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 15px 0; }
+        section { background: #f9f9f9; padding: 15px; border-radius: 8px; border-left: 5px solid #3498db; }
+        h3 { margin-top: 0; font-size: 16px; color: #2c3e50; border-bottom: 1px solid #ddd; padding-bottom: 5px; }
+
+        .ability-btn { background: #34495e; color: white; border: none; padding: 6px 10px; margin: 3px; border-radius: 4px; cursor: help; font-size: 12px; transition: 0.2s; }
+        .ability-btn:hover { background: #2c3e50; transform: scale(1.05); }
+
+        .effectiveness p { margin: 5px 0; font-size: 14px; line-height: 1.4; }
+        .evo-flex { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; background: #eee; padding: 10px; border-radius: 10px; }
+        .evo-item { text-align: center; font-size: 12px; text-transform: capitalize; }
+        .evo-item img { width: 70px; height: 70px; background: white; border-radius: 50%; border: 2px solid #3498db; }
+
+        .error { color: #e74c3c; font-weight: bold; text-align: center; margin-bottom: 10px; }
+
+        /* Cores dos Tipos */
+        .fire { background: #F08030; } .water { background: #6890F0; } .grass { background: #78C850; }
+        .electric { background: #F8D030; } .ice { background: #98D8D8; } .fighting { background: #C03028; }
+        .poison { background: #A040A0; } .ground { background: #E0C068; } .flying { background: #A890F0; }
+        .psychic { background: #F85888; } .bug { background: #A8B820; } .rock { background: #B8A038; }
+        .ghost { background: #705898; } .dragon { background: #7038F8; } .dark { background: #705848; }
+        .steel { background: #B8B8D0; } .fairy { background: #EE99AC; } .normal { background: #A8A878; }
+    </style>
+</head>
+<body>
+
+    <div class="pokedex">
+        <div class="search-bar">
+            <input type="text" id="pokeInput" placeholder="Ex: Lucario ou 448">
+            <button onclick="fetchPokemon()">BUSCAR</button>
+            <div style="font-size: 12px; font-weight: bold;">
+                <input type="checkbox" id="shinyToggle" onchange="fetchPokemon()"> SHINY
+            </div>
+        </div>
+
+        <div id="error" class="error"></div>
+
+        <div id="content" style="display: none;">
+            <div class="header">
+                <h1 id="pokeName"></h1>
+                <div id="types"></div>
+            </div>
+
+            <img id="pokeImg" src="" alt="Pokemon">
+
+            <div class="grid">
+                <section>
+                    <h3>Estatísticas</h3>
+                    <div id="stats" style="font-family: monospace;"></div>
+                </section>
+                <section>
+                    <h3>Habilidades</h3>
+                    <div id="abilities"></div>
+                </section>
+            </div>
+
+            <section class="effectiveness">
+                <h3>Tabela de Efetividade (Defesa)</h3>
+                <p><strong>Imunidade (0x):</strong> <span id="immune"></span></p>
+                <p><strong>Fraqueza (2x/4x):</strong> <span id="weak" style="color: #c0392b; font-weight: bold;"></span></p>
+                <p><strong>Resistência (0.5x):</strong> <span id="resist" style="color: #27ae60;"></span></p>
+            </section>
+
+            <section>
+                <h3>Linha Evolutiva</h3>
+                <div id="evoChain" class="evo-flex"></div>
+            </section>
+
+            <section>
+                <h3>Sugestão Competitiva</h3>
+                <p><strong>Item Sugerido:</strong> <span id="itemSug" style="font-weight: bold; color: #d35400;"></span></p>
+                <div id="moveset" style="columns: 2; font-size: 14px; font-weight: bold;"></div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript - Lógica de Dados
+        async function fetchPokemon() {
+            const input = document.getElementById('pokeInput').value.toLowerCase().trim();
+            const errorDiv = document.getElementById('error');
+            const content = document.getElementById('content');
+            
+            if (!input) return;
+            errorDiv.innerText = "";
+
+            try {
+                const resp = await fetch(`https://pokeapi.co/api/v2/pokemon/${input}`);
+                if (!resp.ok) throw new Error("Pokémon não encontrado.");
+                const data = await resp.json();
+                
+                renderBaseData(data);
+                await getEffectiveness(data.types);
+                await getEvolutions(data.species.url);
+                
+                content.style.display = "block";
+            } catch (err) {
+                errorDiv.innerText = err.message;
+                content.style.display = "none";
+            }
+        }
+
+        function renderBaseData(data) {
+            const isShiny = document.getElementById('shinyToggle').checked;
+            document.getElementById('pokeName').innerText = `#${data.id} - ${data.name}`;
+            document.getElementById('pokeImg').src = isShiny ? 
+                (data.sprites.other['official-artwork'].front_shiny || data.sprites.front_shiny) : 
+                (data.sprites.other['official-artwork'].front_default || data.sprites.front_default);
+            
+            // Tipagem
+            document.getElementById('types').innerHTML = data.types.map(t => 
+                `<span class="type-badge ${t.type.name}">${t.type.name}</span>`
+            ).join('');
+
+            // Status (Números)
+            document.getElementById('stats').innerHTML = data.stats.map(s => 
+                `<div>${s.stat.name.toUpperCase()}: ${s.base_stat}</div>`
+            ).join('');
+
+            // Habilidades com Click
+            const abDiv = document.getElementById('abilities');
+            abDiv.innerHTML = '';
+            data.abilities.forEach(async a => {
+                const btn = document.createElement('button');
+                btn.className = 'ability-btn';
+                btn.innerText = a.ability.name;
+                btn.onclick = async () => {
+                    const res = await fetch(a.ability.url);
+                    const d = await res.json();
+                    const effect = d.effect_entries.find(e => e.language.name === 'en')?.short_effect || "Sem descrição disponível.";
+                    alert(`${a.ability.name.toUpperCase()}:\n\n${effect}`);
+                };
+                abDiv.appendChild(btn);
+            });
+
+            // Moveset e Item (Lógica baseada em Stats)
+            const highStat = data.stats.reduce((prev, curr) => (prev.base_stat > curr.base_stat) ? prev : curr);
+            document.getElementById('itemSug').innerText = data.stats[5].base_stat > 100 ? "Life Orb / Choice Scarf" : "Leftovers / Rocky Helmet";
+            document.getElementById('moveset').innerHTML = data.moves
+                .slice(0, 4)
+                .map(m => `• ${m.move.name.replace('-', ' ')}`)
+                .join('<br>');
+        }
+
+        async function getEffectiveness(types) {
+            let multipliers = {};
+
+            for (const t of types) {
+                const res = await fetch(t.type.url);
+                const data = await res.json();
+                
+                data.damage_relations.double_damage_from.forEach(type => {
+                    multipliers[type.name] = (multipliers[type.name] || 1) * 2;
+                });
+                data.damage_relations.half_damage_from.forEach(type => {
+                    multipliers[type.name] = (multipliers[type.name] || 1) * 0.5;
+                });
+                data.damage_relations.no_damage_from.forEach(type => {
+                    multipliers[type.name] = 0;
+                });
+            }
+
+            const weak = [], immune = [], resist = [];
+            const allTypes = Object.keys(typeColors);
+
+            for (const t in multipliers) {
+                if (multipliers[t] > 1) weak.push(`${t} (${multipliers[t]}x)`);
+                else if (multipliers[t] === 0) immune.push(t);
+                else if (multipliers[t] < 1) resist.push(`${t} (${multipliers[t]}x)`);
+            }
+
+            document.getElementById('weak').innerText = weak.join(', ') || "Nenhuma";
+            document.getElementById('immune').innerText = immune.join(', ') || "Nenhuma";
+            document.getElementById('resist').innerText = resist.join(', ') || "Nenhuma";
+        }
+
+        async function getEvolutions(url) {
+            const res = await fetch(url);
+            const species = await res.json();
+            const evoRes = await fetch(species.evolution_chain.url);
+            const evoData = await evoRes.json();
+            
+            const evoDiv = document.getElementById('evoChain');
+            evoDiv.innerHTML = "";
+            
+            let current = evoData.chain;
+            while (current) {
+                const pName = current.species.name;
+                const pRes = await fetch(`https://pokeapi.co/api/v2/pokemon/${pName}`);
+                const pData = await pRes.json();
+                
+                const img = pData.sprites.front_default;
+                evoDiv.innerHTML += `
+                    <div class="evo-item">
+                        <img src="${img}" alt="${pName}"><br>
+                        <strong>${pName}</strong>
+                    </div>`;
+                
+                if (current.evolves_to.length > 0) {
+                    evoDiv.innerHTML += "<span>➔</span>";
+                    current = current.evolves_to[0];
+                } else {
+                    current = null;
+                }
+            }
+        }
+
+        const typeColors = { fire:1, water:1, grass:1, electric:1, ice:1, fighting:1, poison:1, ground:1, flying:1, psychic:1, bug:1, rock:1, ghost:1, dragon:1, dark:1, steel:1, fairy:1, normal:1 };
+    </script>
+</body>
+</html>
